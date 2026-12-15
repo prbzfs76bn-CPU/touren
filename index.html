@@ -18,10 +18,38 @@
   iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;
     padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#fff}
   .iphone-safari iframe{padding-top:max(env(safe-area-inset-top),50px)}
+  #druck{display:none}
+  @media print{
+    @page{size:A4;margin:12mm}
+    html,body{height:auto;background:#fff}
+    iframe{display:none!important}
+    #druck{display:block;font:bold 22px Arial,Helvetica,sans-serif;color:#000}
+    #druck .pt{page-break-after:always}
+    #druck .pt:last-child{page-break-after:auto}
+    #druck h1{font-size:32px;margin:0 0 4px}
+    #druck .info{font-size:18px;margin:0 0 12px}
+    #druck table{width:100%;border-collapse:collapse}
+    #druck td,#druck th{border:2px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
+    #druck th{font-size:16px;background:#eee}
+    #druck small{display:block;font-size:17px;font-weight:normal}
+  }
 </style>
 <script>if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)document.documentElement.className='iphone-safari';</script>
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
+<div id="druck"></div>
+<script>
+window.addEventListener('message',function(e){
+  if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
+  var d=e.data;if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
+  var box=document.getElementById('druck');
+  var tmp=new DOMParser().parseFromString(d.html,'text/html').body;
+  tmp.querySelectorAll('script,iframe,object,embed').forEach(function(x){x.remove()});
+  tmp.querySelectorAll('*').forEach(function(x){[].slice.call(x.attributes).forEach(function(a){if(/^on/i.test(a.name))x.removeAttribute(a.name)})});
+  box.innerHTML='';while(tmp.firstChild)box.appendChild(document.adoptNode(tmp.firstChild));
+  setTimeout(function(){window.print()},200);
+});
+</script>
 </body>
 </html>
