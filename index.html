@@ -25,14 +25,19 @@
   #dBar{position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a}
   #dBar button{flex:1;min-height:54px;font:bold 18px Arial,Helvetica,sans-serif;border:0;border-radius:10px;background:#fff;color:#1f6b3a}
   #dBar #dPrint{background:#e4572e;color:#fff}
-  #dInhalt{padding:14px;font:bold 22px Arial,Helvetica,sans-serif}
-  #dInhalt .pt{margin-bottom:30px}
-  #dInhalt h1{font-size:32px;margin:0 0 4px}
-  #dInhalt .info{font-size:18px;margin:0 0 12px}
+  #dInhalt{padding:14px;font:bold 16px Arial,Helvetica,sans-serif;overflow-x:auto}
+  #dInhalt .pt{margin:0 auto 30px;box-sizing:border-box}
+  @media screen{#dInhalt .pt,#dInhalt .ptk{outline:1px dashed #999;outline-offset:8px}}
+  #dInhalt .ptk{margin:0 auto 30px;box-sizing:border-box}
+  #dInhalt .ptk h1{font-size:22px;margin:0 0 6px}
+  #dInhalt .tmap{border:2px solid #000}
+  .knr{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid;font:bold 12px/16px Arial;text-align:center;box-sizing:border-box}
+  #dInhalt h1{font-size:24px;margin:0 0 3px}
+  #dInhalt .info{font-size:14px;margin:0 0 8px}
   #dInhalt table{width:100%;border-collapse:collapse}
-  #dInhalt td,#dInhalt th{border:2px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
-  #dInhalt th{font-size:16px;background:#eee}
-  #dInhalt small{display:block;font-size:17px;font-weight:normal}
+  #dInhalt td,#dInhalt th{border:1.5px solid #000;padding:4px 6px;text-align:left;vertical-align:top}
+  #dInhalt th{font-size:13px;background:#eee}
+  #dInhalt small{display:block;font-size:13px;font-weight:normal}
   #karte{display:none;position:fixed;inset:0;z-index:11;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top)}
   #kInhalt{padding:10px;font-family:Arial,Helvetica,sans-serif}
   #kTitel{font:bold 20px Arial,Helvetica,sans-serif;margin:0 0 6px}
@@ -51,7 +56,8 @@
     #kInhalt{padding:0}
     #dInhalt{padding:0}
     #dInhalt .pt{page-break-after:always;margin:0}
-    #dInhalt .pt:last-child{page-break-after:auto}
+    #dInhalt .ptk{page-break-after:always;margin:0}
+    #dInhalt>*:last-child{page-break-after:auto!important}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
@@ -60,10 +66,40 @@
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
 <div id="karte"><div id="kBar" style="position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a;z-index:1000"><button id="kPrint" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#e4572e;color:#fff">🖨 Karte drucken</button><button id="kZu" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">✕ Schließen</button></div><div id="kInhalt"><div id="kTitel"></div><div id="kmap"></div><div id="kLeg"></div></div></div>
-<div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
+<div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dQuer">↻ Hochformat</button><button id="dKarte">🗺 Karte: aus</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
 <script>
 var PDF=null,PDFNAME='Tour',KM=null;
-function setPage(quer){document.getElementById('pg').textContent='@page{size:A4 '+(quer?'landscape':'portrait')+';margin:'+(quer?'8mm':'12mm')+'}'}
+function setPage(quer){document.getElementById('pg').textContent='@page{size:A4 '+(quer?'landscape':'portrait')+';margin:'+(quer?'8mm':'10mm 15mm')+'}'}
+var QUER=false,PDFQ=null;try{QUER=localStorage.getItem('druckQuer')==='1'}catch(e){}
+function passe(){var mm=3.7795,pw=((QUER?297:210)-30)*mm,ph=((QUER?210:297)-24)*mm;
+  document.getElementById('dQuer').textContent=QUER?'↻ Querformat':'↻ Hochformat';
+  [].slice.call(document.querySelectorAll('#dInhalt .pt')).forEach(function(p){p.style.zoom=1;p.style.width=pw+'px';var h=p.offsetHeight;p.style.zoom=h>ph?(ph/h).toFixed(3):1})}
+var MITK=false,TOUREN=[],DEPOT=null,TMAPS=[];try{MITK=localStorage.getItem('druckKarte')==='1'}catch(e){}
+function dekod(s){var i=0,la=0,ln=0,o=[];while(i<s.length){for(var k=0;k<2;k++){var b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);var d=r&1?~(r>>1):r>>1;if(k)ln+=d;else la+=d}o.push([la/1e5,ln/1e5])}return o}
+function karten(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[];
+  [].slice.call(document.querySelectorAll('#dInhalt .ptk')).forEach(function(x){x.remove()});
+  document.getElementById('dKarte').textContent=MITK?'🗺 Karte: an':'🗺 Karte: aus';
+  [].slice.call(document.querySelectorAll('#dInhalt .pt')).forEach(function(p){p.style.pageBreakAfter=''});
+  if(!MITK||typeof L==='undefined')return;
+  var mm=3.7795,pw=((QUER?297:210)-30)*mm,ph=((QUER?210:297)-24)*mm;
+  [].slice.call(document.querySelectorAll('#dInhalt .pt')).forEach(function(p,i){var t=TOUREN[i];if(!t||!Array.isArray(t.punkte))return;
+    var rest=ph-p.offsetHeight*(+p.style.zoom||1)-12,gleich=rest>ph*0.42;
+    var box=document.createElement('div');box.className='ptk';box.style.width=pw+'px';
+    if(gleich){p.style.pageBreakAfter='avoid';box.style.marginTop='8px'}else{var h=document.createElement('h1');h.textContent='Karte: '+String(t.name||'');box.appendChild(h)}
+    var md=document.createElement('div');md.className='tmap';md.style.width=pw+'px';md.style.height=Math.floor(gleich?rest-8:ph-40)+'px';box.appendChild(md);p.parentNode.insertBefore(box,p.nextSibling);
+    var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
+    var m=L.map(md,{zoomControl:false,attributionControl:false,zoomSnap:0.25});TMAPS.push(m);
+    m._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18}).addTo(m);var b=[];
+    if(DEPOT&&isFinite(+DEPOT.lat)){L.marker([+DEPOT.lat,+DEPOT.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(m);b.push([+DEPOT.lat,+DEPOT.lng])}
+    var pts=t.punkte.filter(function(q){return isFinite(+q.lat)&&isFinite(+q.lng)}).map(function(q){return[+q.lat,+q.lng]});
+    var linie=typeof t.linie==='string'&&t.linie?dekod(t.linie):(b.length?[b[0]].concat(pts,[b[0]]):pts);
+    L.polyline(linie,{color:col,weight:5,opacity:.85}).addTo(m);
+    pts.forEach(function(q,j){var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'');
+      L.marker(q,{icon:L.divIcon({className:'',html:'<div class="knr" style="border-color:'+col+';color:'+col+'">'+(j+1)+'</div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(m).bindTooltip(nm,{permanent:true,direction:'right',offset:[10,0],className:'kl'});b.push(q)});
+    if(b.length>1)m.fitBounds(b,{padding:[30,30]});else if(b.length)m.setView(b[0],11)})}
+function kachelnFertig(cb){if(!TMAPS.length)return cb();var n=TMAPS.length,done=false,fertig=function(){if(!done){done=true;cb()}};
+  TMAPS.forEach(function(m){if(m._tl&&m._tl.isLoading&&m._tl.isLoading())m._tl.once('load',function(){if(--n<=0)fertig()});else if(--n<=0)fertig()});setTimeout(fertig,4000)}
+function druckSetzen(){document.getElementById('pg').textContent='@page{size:A4 '+(QUER?'landscape':'portrait')+';margin:10mm 15mm}';passe();karten()}
 setPage(false);
 document.getElementById('kZu').onclick=function(){document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false)};
 document.getElementById('kPrint').onclick=function(){try{window.print()}catch(e){}};
@@ -82,11 +118,13 @@ function zeigeKarte(d){
   var lg=document.getElementById('kLeg');lg.innerHTML='';
   (Array.isArray(d.legende)?d.legende:[]).forEach(function(x){var e=document.createElement('span'),i=document.createElement('i');i.style.background=/^#[0-9a-f]{6}$/i.test(x.col)?x.col:'#888';e.appendChild(i);e.appendChild(document.createTextNode(String(x.name||'')));lg.appendChild(e)});
 }
-function zu(){document.getElementById('druck').style.display='none';document.body.classList.remove('dr');setPage(false)}
+function zu(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[];document.getElementById('druck').style.display='none';document.body.classList.remove('dr');setPage(false)}
 document.getElementById('dZu').onclick=zu;
-document.getElementById('dPrint').onclick=function(){try{window.print()}catch(e){}};
+document.getElementById('dPrint').onclick=function(){druckSetzen();kachelnFertig(function(){try{window.print()}catch(e){}})};
+document.getElementById('dKarte').onclick=function(){MITK=!MITK;try{localStorage.setItem('druckKarte',MITK?'1':'0')}catch(e){}druckSetzen()};
+document.getElementById('dQuer').onclick=function(){QUER=!QUER;try{localStorage.setItem('druckQuer',QUER?'1':'0')}catch(e){}druckSetzen()};
 document.getElementById('dShare').onclick=function(){
-  if(!PDF)return;var bin=atob(PDF),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var P=QUER&&PDFQ?PDFQ:PDF;if(!P)return;var bin=atob(P),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   var f=new File([u],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:PDFNAME}).catch(function(){});}
   else{var url=URL.createObjectURL(f);var w=window.open(url,'_blank');if(!w)location.href=url;}
@@ -104,9 +142,9 @@ window.addEventListener('message',function(e){
   tmp.querySelectorAll('script,iframe,object,embed,link,style').forEach(function(x){x.remove()});
   tmp.querySelectorAll('*').forEach(function(x){[].slice.call(x.attributes).forEach(function(a){if(/^on/i.test(a.name)||/^(src|href)$/i.test(a.name))x.removeAttribute(a.name)})});
   box.innerHTML='';while(tmp.firstChild)box.appendChild(document.adoptNode(tmp.firstChild));
-  PDF=typeof d.pdf==='string'?d.pdf:null;PDFNAME=String(d.name||'Tour');
+  PDF=typeof d.pdf==='string'?d.pdf:null;PDFQ=typeof d.pdfQ==='string'?d.pdfQ:null;TOUREN=Array.isArray(d.touren)?d.touren:[];DEPOT=d.depot||null;PDFNAME=String(d.name||'Tour');
   document.getElementById('dShare').hidden=!PDF;
-  document.getElementById('druck').style.display='block';document.body.classList.add('dr');
+  document.getElementById('druck').style.display='block';document.body.classList.add('dr');druckSetzen();
 });
 </script>
 </body>
