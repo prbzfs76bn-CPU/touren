@@ -18,37 +18,56 @@
   iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;
     padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#fff}
   .iphone-safari iframe{padding-top:max(env(safe-area-inset-top),50px)}
-  #druck{display:none}
+  #druck{display:none;position:fixed;inset:0;z-index:10;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top)}
+  #dBar{position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a}
+  #dBar button{flex:1;min-height:54px;font:bold 18px Arial,Helvetica,sans-serif;border:0;border-radius:10px;background:#fff;color:#1f6b3a}
+  #dBar #dPrint{background:#e4572e;color:#fff}
+  #dInhalt{padding:14px;font:bold 22px Arial,Helvetica,sans-serif}
+  #dInhalt .pt{margin-bottom:30px}
+  #dInhalt h1{font-size:32px;margin:0 0 4px}
+  #dInhalt .info{font-size:18px;margin:0 0 12px}
+  #dInhalt table{width:100%;border-collapse:collapse}
+  #dInhalt td,#dInhalt th{border:2px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
+  #dInhalt th{font-size:16px;background:#eee}
+  #dInhalt small{display:block;font-size:17px;font-weight:normal}
   @media print{
     @page{size:A4;margin:12mm}
     html,body{height:auto;background:#fff}
-    iframe{display:none!important}
-    #druck{display:block;font:bold 22px Arial,Helvetica,sans-serif;color:#000}
-    #druck .pt{page-break-after:always}
-    #druck .pt:last-child{page-break-after:auto}
-    #druck h1{font-size:32px;margin:0 0 4px}
-    #druck .info{font-size:18px;margin:0 0 12px}
-    #druck table{width:100%;border-collapse:collapse}
-    #druck td,#druck th{border:2px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
-    #druck th{font-size:16px;background:#eee}
-    #druck small{display:block;font-size:17px;font-weight:normal}
+    iframe,#dBar{display:none!important}
+    #druck{display:block!important;position:static;overflow:visible;padding:0}
+    #dInhalt{padding:0}
+    #dInhalt .pt{page-break-after:always;margin:0}
+    #dInhalt .pt:last-child{page-break-after:auto}
   }
 </style>
 <script>if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)document.documentElement.className='iphone-safari';</script>
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
-<div id="druck"></div>
+<div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
 <script>
+var PDF=null,PDFNAME='Tour';
+function zu(){document.getElementById('druck').style.display='none';document.body.classList.remove('dr')}
+document.getElementById('dZu').onclick=zu;
+document.getElementById('dPrint').onclick=function(){try{window.print()}catch(e){}};
+document.getElementById('dShare').onclick=function(){
+  if(!PDF)return;var bin=atob(PDF),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var f=new File([u],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:PDFNAME}).catch(function(){});}
+  else{var url=URL.createObjectURL(f);var w=window.open(url,'_blank');if(!w)location.href=url;}
+};
 window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
   var d=e.data;if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
-  var box=document.getElementById('druck');
+  try{e.source.postMessage({tp:'druck-ok'},e.origin)}catch(x){}
+  var box=document.getElementById('dInhalt');
   var tmp=new DOMParser().parseFromString(d.html,'text/html').body;
-  tmp.querySelectorAll('script,iframe,object,embed').forEach(function(x){x.remove()});
-  tmp.querySelectorAll('*').forEach(function(x){[].slice.call(x.attributes).forEach(function(a){if(/^on/i.test(a.name))x.removeAttribute(a.name)})});
+  tmp.querySelectorAll('script,iframe,object,embed,link,style').forEach(function(x){x.remove()});
+  tmp.querySelectorAll('*').forEach(function(x){[].slice.call(x.attributes).forEach(function(a){if(/^on/i.test(a.name)||/^(src|href)$/i.test(a.name))x.removeAttribute(a.name)})});
   box.innerHTML='';while(tmp.firstChild)box.appendChild(document.adoptNode(tmp.firstChild));
-  setTimeout(function(){window.print()},200);
+  PDF=typeof d.pdf==='string'?d.pdf:null;PDFNAME=String(d.name||'Tour');
+  document.getElementById('dShare').hidden=!PDF;
+  document.getElementById('druck').style.display='block';document.body.classList.add('dr');
 });
 </script>
 </body>
