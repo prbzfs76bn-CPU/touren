@@ -93,7 +93,9 @@ document.getElementById('dShare').onclick=function(){
 };
 window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
-  var d=e.data;if(d&&d.tp==='karte'){zeigeKarte(d);return}
+  var d=e.data;if(d&&d.tp==='karte'){try{e.source.postMessage({tp:'karte-ok'},e.origin)}catch(x){}
+    if(typeof L==='undefined'){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';sc.onload=function(){zeigeKarte(d)};document.head.appendChild(sc);return}
+    try{zeigeKarte(d)}catch(x){alert('Karte konnte nicht geladen werden.')}return}
   if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
   try{e.source.postMessage({tp:'druck-ok'},e.origin)}catch(x){}
   document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false);
