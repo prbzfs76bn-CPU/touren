@@ -13,6 +13,9 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style id="pg"></style>
 <style>
   html,body{margin:0;height:100%;background:#1f6b3a}
   iframe{position:fixed;top:0;left:0;width:100%;height:100%;height:100lvh;border:0;
@@ -30,24 +33,56 @@
   #dInhalt td,#dInhalt th{border:2px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
   #dInhalt th{font-size:16px;background:#eee}
   #dInhalt small{display:block;font-size:17px;font-weight:normal}
+  #karte{display:none;position:fixed;inset:0;z-index:11;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top)}
+  #kInhalt{padding:10px;font-family:Arial,Helvetica,sans-serif}
+  #kTitel{font:bold 20px Arial,Helvetica,sans-serif;margin:0 0 6px}
+  #kmap{width:1046px;height:660px;border:2px solid #000}
+  #kLeg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font:bold 14px Arial,Helvetica,sans-serif}
+  #kLeg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;border:1px solid #000;vertical-align:-1px}
+  .leaflet-tooltip.kl{font:bold 10px Arial,Helvetica,sans-serif;padding:0 3px;background:rgba(255,255,255,.9);border:0;box-shadow:none;color:#000}
+  .leaflet-tooltip.kl:before{display:none}
+  .kdep{background:#000;color:#fff;font:bold 11px Arial;padding:2px 5px;border-radius:4px;white-space:nowrap}
   @media print{
-    @page{size:A4;margin:12mm}
     html,body{height:auto;background:#fff}
-    iframe,#dBar{display:none!important}
-    #druck{display:block!important;position:static;overflow:visible;padding:0}
+    iframe,#dBar,#kBar{display:none!important}
+    #druck,#karte{display:none!important}
+    body.dr #druck{display:block!important;position:static;overflow:visible;padding:0}
+    body.km #karte{display:block!important;position:static;overflow:visible;padding:0}
+    #kInhalt{padding:0}
     #dInhalt{padding:0}
     #dInhalt .pt{page-break-after:always;margin:0}
     #dInhalt .pt:last-child{page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
 <script>if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)document.documentElement.className='iphone-safari';</script>
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
+<div id="karte"><div id="kBar" style="position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a;z-index:1000"><button id="kPrint" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#e4572e;color:#fff">🖨 Karte drucken</button><button id="kZu" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">✕ Schließen</button></div><div id="kInhalt"><div id="kTitel"></div><div id="kmap"></div><div id="kLeg"></div></div></div>
 <div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
 <script>
-var PDF=null,PDFNAME='Tour';
-function zu(){document.getElementById('druck').style.display='none';document.body.classList.remove('dr')}
+var PDF=null,PDFNAME='Tour',KM=null;
+function setPage(quer){document.getElementById('pg').textContent='@page{size:A4 '+(quer?'landscape':'portrait')+';margin:'+(quer?'8mm':'12mm')+'}'}
+setPage(false);
+document.getElementById('kZu').onclick=function(){document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false)};
+document.getElementById('kPrint').onclick=function(){try{window.print()}catch(e){}};
+function zeigeKarte(d){
+  zu();setPage(true);document.getElementById('karte').style.display='block';document.body.classList.add('km');
+  document.getElementById('kTitel').textContent=String(d.titel||'Kundenkarte');
+  if(KM){KM.remove();KM=null}
+  KM=L.map('kmap',{zoomControl:true,zoomSnap:0.25});
+  L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(KM);
+  var b=[];
+  (Array.isArray(d.punkte)?d.punkte:[]).forEach(function(p){var la=+p.lat,ln=+p.lng;if(!isFinite(la)||!isFinite(ln))return;
+    var c=/^#[0-9a-f]{6}$/i.test(p.col)?p.col:'#e4572e';var t=document.createElement('span');t.textContent=String(p.name||'');
+    L.circleMarker([la,ln],{radius:7,color:'#000',weight:1.5,fillColor:c,fillOpacity:1}).addTo(KM).bindTooltip(t,{permanent:true,direction:'right',offset:[6,0],className:'kl'});b.push([la,ln])});
+  if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(KM);b.push([+d.depot.lat,+d.depot.lng])}
+  if(b.length>1)KM.fitBounds(b,{padding:[25,25]});
+  var lg=document.getElementById('kLeg');lg.innerHTML='';
+  (Array.isArray(d.legende)?d.legende:[]).forEach(function(x){var e=document.createElement('span'),i=document.createElement('i');i.style.background=/^#[0-9a-f]{6}$/i.test(x.col)?x.col:'#888';e.appendChild(i);e.appendChild(document.createTextNode(String(x.name||'')));lg.appendChild(e)});
+}
+function zu(){document.getElementById('druck').style.display='none';document.body.classList.remove('dr');setPage(false)}
 document.getElementById('dZu').onclick=zu;
 document.getElementById('dPrint').onclick=function(){try{window.print()}catch(e){}};
 document.getElementById('dShare').onclick=function(){
@@ -58,8 +93,10 @@ document.getElementById('dShare').onclick=function(){
 };
 window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
-  var d=e.data;if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
+  var d=e.data;if(d&&d.tp==='karte'){zeigeKarte(d);return}
+  if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
   try{e.source.postMessage({tp:'druck-ok'},e.origin)}catch(x){}
+  document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false);
   var box=document.getElementById('dInhalt');
   var tmp=new DOMParser().parseFromString(d.html,'text/html').body;
   tmp.querySelectorAll('script,iframe,object,embed,link,style').forEach(function(x){x.remove()});
