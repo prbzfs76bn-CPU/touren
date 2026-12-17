@@ -116,8 +116,15 @@ function zeigeKarte(d){
   (Array.isArray(d.punkte)?d.punkte:[]).forEach(function(p){var la=+p.lat,ln=+p.lng;if(!isFinite(la)||!isFinite(ln))return;
     var c=/^#[0-9a-f]{6}$/i.test(p.col)?p.col:'#e4572e';var t=document.createElement('span');t.textContent=String(p.name||'');
     L.circleMarker([la,ln],{radius:7,color:'#000',weight:1.5,fillColor:c,fillOpacity:1}).addTo(KM).bindTooltip(t,{permanent:true,direction:'right',offset:[6,0],className:'kl'});b.push([la,ln])});
-  if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(KM);b.push([+d.depot.lat,+d.depot.lng])}
-  if(b.length>1)KM.fitBounds(b,{padding:[25,25]});
+  var tp=[];(Array.isArray(d.touren)?d.touren:[]).forEach(function(t){if(!Array.isArray(t.punkte))return;var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
+    var pts=t.punkte.filter(function(q){return isFinite(+q.lat)&&isFinite(+q.lng)}).map(function(q){return[+q.lat,+q.lng]});
+    var dep=d.depot&&isFinite(+d.depot.lat)?[+d.depot.lat,+d.depot.lng]:null;
+    var linie=typeof t.linie==='string'&&t.linie?dekod(t.linie):(dep?[dep].concat(pts,[dep]):pts);
+    L.polyline(linie,{color:'#000',weight:8,opacity:.45}).addTo(KM);L.polyline(linie,{color:col,weight:5,opacity:1}).addTo(KM);
+    pts.forEach(function(q,j){var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'')+(t.punkte[j]&&t.punkte[j].ort?' ('+t.punkte[j].ort+')':'');
+      L.marker(q,{zIndexOffset:1000-j,icon:L.divIcon({className:'',html:'<div class="knr" style="background:'+col+'">'+(j+1)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(KM).bindTooltip(nm,{permanent:true,direction:j%2?'left':'right',offset:[j%2?-16:16,0],className:'kn2'});tp.push(q)})});
+  if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(KM);if(!tp.length)b.push([+d.depot.lat,+d.depot.lng])}
+  if(tp.length>1)KM.fitBounds(tp,{padding:[40,150]});else if(b.length>1)KM.fitBounds(b,{padding:[25,25]});
   var lg=document.getElementById('kLeg');lg.innerHTML='';
   (Array.isArray(d.legende)?d.legende:[]).forEach(function(x){var e=document.createElement('span'),i=document.createElement('i');i.style.background=/^#[0-9a-f]{6}$/i.test(x.col)?x.col:'#888';e.appendChild(i);e.appendChild(document.createTextNode(String(x.name||'')));lg.appendChild(e)});
 }
