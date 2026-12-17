@@ -95,17 +95,17 @@ function karten(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[]
     var md=document.createElement('div');md.className='tmap';md.style.width=pw+'px';md.style.height=Math.floor(gleich?rest-20:ph-100)+'px';box.appendChild(md);p.parentNode.insertBefore(box,p.nextSibling);
     var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
     var m=L.map(md,{zoomControl:false,attributionControl:false,zoomSnap:0.25});TMAPS.push(m);
-    m._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18}).addTo(m);var b=[];
-    if(DEPOT&&isFinite(+DEPOT.lat)){L.marker([+DEPOT.lat,+DEPOT.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(m);b.push([+DEPOT.lat,+DEPOT.lng])}
+    m._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,crossOrigin:'anonymous'}).addTo(m);var b=[];m._dep=null;m._mk=[];m._col=col;
+    if(DEPOT&&isFinite(+DEPOT.lat)){L.marker([+DEPOT.lat,+DEPOT.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(m);b.push([+DEPOT.lat,+DEPOT.lng]);m._dep=[+DEPOT.lat,+DEPOT.lng]}
     var pts=t.punkte.filter(function(q){return isFinite(+q.lat)&&isFinite(+q.lng)}).map(function(q){return[+q.lat,+q.lng]});
     var linie=typeof t.linie==='string'&&t.linie?dekod(t.linie):(b.length?[b[0]].concat(pts,[b[0]]):pts);
-    L.polyline(linie,{color:'#000',weight:8,opacity:.5}).addTo(m);L.polyline(linie,{color:col,weight:5,opacity:1}).addTo(m);
-    pts.forEach(function(q,j){var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'');
+    L.polyline(linie,{color:'#000',weight:8,opacity:.5}).addTo(m);L.polyline(linie,{color:col,weight:5,opacity:1}).addTo(m);m._lin=linie;
+    pts.forEach(function(q,j){m._mk.push({ll:q,nr:j+1,name:(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||''),links:!!(j%2)});var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'');
       var mk=L.marker(q,{zIndexOffset:1000-j,icon:L.divIcon({className:'',html:'<div class="knr" style="background:'+col+'">'+(j+1)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(m);if(NAM)mk.bindTooltip(nm,{permanent:true,direction:j%2?'left':'right',offset:[j%2?-16:16,0],className:'kn2'})});
     var bb=pts.length?pts:b;if(bb.length>1)m.fitBounds(bb,{padding:NAM?[40,140]:[40,40]});else if(bb.length)m.setView(bb[0],12)})}
 function kachelnFertig(cb){if(!TMAPS.length)return cb();var n=TMAPS.length,done=false,fertig=function(){if(!done){done=true;cb()}};
   TMAPS.forEach(function(m){if(m._tl&&m._tl.isLoading&&m._tl.isLoading())m._tl.once('load',function(){if(--n<=0)fertig()});else if(--n<=0)fertig()});setTimeout(fertig,4000)}
-function druckSetzen(){document.getElementById('pg').textContent='@page{size:A4 '+(QUER?'landscape':'portrait')+';margin:10mm 15mm}';passe();karten()}
+function druckSetzen(){FERTIG=null;var sb=document.getElementById('dShare');if(sb)sb.textContent='📄 Als PDF teilen';document.getElementById('pg').textContent='@page{size:A4 '+(QUER?'landscape':'portrait')+';margin:10mm 15mm}';passe();karten()}
 setPage(false);
 document.getElementById('kZu').onclick=function(){document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false);KD=null};
 var KD=null,KNAM=true,KA3=false;try{KNAM=localStorage.getItem('karteNamen')!=='0';KA3=localStorage.getItem('karteA3')==='1'}catch(e){}
@@ -143,11 +143,33 @@ document.getElementById('dPrint').onclick=function(){druckSetzen();kachelnFertig
 document.getElementById('dNamen').onclick=function(){NAM=!NAM;try{localStorage.setItem('druckNamen',NAM?'1':'0')}catch(e){}druckSetzen()};
 document.getElementById('dKarte').onclick=function(){MITK=!MITK;try{localStorage.setItem('druckKarte',MITK?'1':'0')}catch(e){}druckSetzen()};
 document.getElementById('dQuer').onclick=function(){QUER=!QUER;try{localStorage.setItem('druckQuer',QUER?'1':'0')}catch(e){}druckSetzen()};
-document.getElementById('dShare').onclick=function(){
+function teile(f){if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:PDFNAME}).catch(function(){});}
+  else{var url=URL.createObjectURL(f);var w=window.open(url,'_blank');if(!w)location.href=url;}}
+function lade(src){return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function karteBild(m){var c0=m.getContainer(),r0=c0.getBoundingClientRect(),W=r0.width,H=r0.height,S=2,cv=document.createElement('canvas');cv.width=Math.round(W*S);cv.height=Math.round(H*S);var g=cv.getContext('2d');g.scale(S,S);g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  [].slice.call(c0.querySelectorAll('.leaflet-tile-pane img')).forEach(function(im){if(!im.complete||!im.naturalWidth)return;var r=im.getBoundingClientRect();try{g.drawImage(im,r.left-r0.left,r.top-r0.top,r.width,r.height)}catch(e){}});
+  var P=function(ll){var p=m.latLngToContainerPoint(ll);return[p.x,p.y]};
+  if(m._lin&&m._lin.length>1){g.lineJoin='round';g.lineCap='round';[['rgba(0,0,0,.5)',8],[m._col,5]].forEach(function(s){g.strokeStyle=s[0];g.lineWidth=s[1];g.beginPath();m._lin.forEach(function(ll,i){var p=P(ll);if(i)g.lineTo(p[0],p[1]);else g.moveTo(p[0],p[1])});g.stroke()})}
+  if(m._dep){var d=P(m._dep);g.font='bold 11px Arial';var tw=g.measureText('DEPOT').width+10;g.fillStyle='#000';g.fillRect(d[0]-tw/2,d[1]-9,tw,18);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('DEPOT',d[0],d[1]+1)}
+  m._mk.slice().reverse().forEach(function(k){var p=P(k.ll);g.beginPath();g.arc(p[0],p[1],16,0,7);g.fillStyle='#000';g.fill();g.beginPath();g.arc(p[0],p[1],14,0,7);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(p[0],p[1],11.5,0,7);g.fillStyle=m._col;g.fill();g.fillStyle='#fff';g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(String(k.nr),p[0],p[1]+1)});
+  if(NAM)m._mk.forEach(function(k){var p=P(k.ll);g.font='bold 13px Arial';var tw=g.measureText(k.name).width+10,x=k.links?p[0]-18-tw:p[0]+18,y=p[1]-10;g.fillStyle='#fff';g.fillRect(x,y,tw,20);g.strokeStyle='#000';g.lineWidth=1.5;g.strokeRect(x,y,tw,20);g.fillStyle='#000';g.textAlign='left';g.textBaseline='middle';g.fillText(k.name,x+5,y+11)});
+  return{url:cv.toDataURL('image/jpeg',0.9),w:W,h:H}}
+async function farbPDF(){if(!window.html2canvas)await lade('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!window.jspdf)await lade('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  await new Promise(function(r){kachelnFertig(r)});await new Promise(function(r){setTimeout(r,400)});
+  var pdf=new window.jspdf.jsPDF({orientation:QUER?'l':'p',unit:'mm',format:'a4'}),PW=QUER?297:210,PH=QUER?210:297,MX=15,MY=10,AW=PW-2*MX,AH=PH-2*MY,erste=true,y=MY;
+  var neu=function(){if(!erste)pdf.addPage();erste=false;y=MY};
+  var els=[].slice.call(document.querySelectorAll('#dInhalt .pt,#dInhalt .ptk')),mi=0;
+  for(var i=0;i<els.length;i++){var el=els[i];
+    if(el.classList.contains('pt')){neu();var z=el.style.zoom;el.style.zoom=1;var c=await html2canvas(el,{scale:2,backgroundColor:'#fff',logging:false});el.style.zoom=z;var w=AW,h=AW*c.height/c.width;if(h>AH){h=AH;w=AH*c.width/c.height}pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',MX+(AW-w)/2,y,w,h);y+=h+4}
+    else{var m=TMAPS[mi++];if(!m)continue;var eig=el.style.pageBreakBefore==='always';var rest=PH-MY-y;if(eig||rest<50){neu();var h1=el.querySelector('h1');if(h1){pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.text(h1.textContent,MX,y+6);y+=10}rest=PH-MY-y}
+      var b=karteBild(m),w2=AW,h2=AW*b.h/b.w;if(h2>rest){h2=rest;w2=rest*b.w/b.h}var x=MX+(AW-w2)/2;pdf.addImage(b.url,'JPEG',x,y,w2,h2);pdf.setDrawColor(0);pdf.setLineWidth(0.5);pdf.rect(x,y,w2,h2);y+=h2+4}}
+  return new File([pdf.output('blob')],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'})}
+var FERTIG=null,SHALT='📄 Als PDF teilen';
+document.getElementById('dShare').onclick=function(){var btn=this;if(FERTIG){var f0=FERTIG;FERTIG=null;btn.textContent=SHALT;teile(f0);return}
+  if(MITK&&TMAPS.length){if(btn.disabled)return;btn.disabled=true;var alt=SHALT;btn.textContent='⏳ PDF wird erstellt …';
+    farbPDF().then(function(f){btn.disabled=false;FERTIG=f;btn.textContent='📄 PDF fertig – antippen zum Teilen';try{if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:PDFNAME}).then(function(){FERTIG=null;btn.textContent=alt}).catch(function(){})}catch(e){}}).catch(function(e){btn.textContent=alt;btn.disabled=false;alert('PDF mit Karte ging nicht: '+(e&&e.message||e))});return}
   var P=QUER&&PDFQ?PDFQ:PDF;if(!P)return;var bin=atob(P),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  var f=new File([u],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:PDFNAME}).catch(function(){});}
-  else{var url=URL.createObjectURL(f);var w=window.open(url,'_blank');if(!w)location.href=url;}
+  teile(new File([u],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'}));
 };
 window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
