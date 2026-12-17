@@ -51,9 +51,11 @@
   .leaflet-tooltip.kl{font:bold 10px Arial,Helvetica,sans-serif;padding:0 3px;background:rgba(255,255,255,.9);border:0;box-shadow:none;color:#000}
   .leaflet-tooltip.kl:before{display:none}
   .kdep{background:#000;color:#fff;font:bold 11px Arial;padding:2px 5px;border-radius:4px;white-space:nowrap}
+  .h-km .c-km,.h-an .c-an,.h-st .c-st,.h-we .c-we,.h-info .c-info,.h-km.h-an .c-rueck{display:none!important}
+  #dSpP label{display:flex;align-items:center;gap:6px}#dSpP input{width:26px;height:26px}#dSpP[hidden]{display:none!important}
   @media print{
     html,body{height:auto;background:#fff}
-    iframe,#dBar,#kBar{display:none!important}
+    iframe,#dBar,#kBar,#dSpP{display:none!important}
     #druck,#karte{display:none!important}
     body.dr #druck{display:block!important;position:static;overflow:visible;padding:0}
     body.km #karte{display:block!important;position:static;overflow:visible;padding:0}
@@ -72,7 +74,7 @@
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
 <div id="karte"><div id="kBar" style="position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#1f6b3a;z-index:1000"><button id="kPrint" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#e4572e;color:#fff">🖨 Karte drucken</button><button id="kNam" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">Aa Namen: an</button><button id="kFmt" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">Blatt: A4</button><button id="kShare" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">📄 Als PDF teilen</button><button id="kZu" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">✕ Schließen</button></div><div id="kInhalt"><div id="kTitel"></div><div id="kmap"></div><div id="kLeg"></div></div></div>
-<div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dQuer">↻ Hochformat</button><button id="dKarte">🗺 Karte: aus</button><button id="dNamen">Aa Namen: an</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
+<div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dQuer">↻ Hochformat</button><button id="dKarte">🗺 Karte: aus</button><button id="dNamen">Aa Namen: an</button><button id="dSp">▦ Spalten</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dSpP" hidden style="position:sticky;top:74px;z-index:5;background:#fff;padding:12px;border-bottom:3px solid #1f6b3a;display:flex;flex-wrap:wrap;gap:12px 22px;font:bold 18px Arial,Helvetica,sans-serif"><span style="width:100%">Was soll auf dem Zettel stehen? (Kundennummer und Kunde immer)</span><label><input type="checkbox" value="km" checked> Kilometer</label><label><input type="checkbox" value="an" checked> Ankunft</label><label><input type="checkbox" value="st" checked> Standzeit</label><label><input type="checkbox" value="we" checked> Weiter (Abfahrt)</label><label><input type="checkbox" value="info" checked> Kopfzeile (km, Zeiten)</label></div><div id="dInhalt"></div></div>
 <script>
 var PDF=null,PDFNAME='Tour',KM=null;
 function setPage(quer){document.getElementById('pg').textContent='@page{size:A4 '+(quer?'landscape':'portrait')+';margin:'+(quer?'8mm':'10mm 15mm')+'}'}
@@ -193,9 +195,14 @@ var KFERTIG=null;
 document.getElementById('kShare').onclick=function(){var btn=this,alt='📄 Als PDF teilen';if(KFERTIG){var f0=KFERTIG;KFERTIG=null;btn.textContent=alt;teile(f0);return}if(!KM||btn.disabled)return;
   btn.disabled=true;btn.textContent='⏳ PDF wird erstellt …';
   kartePDF().then(function(f){btn.disabled=false;KFERTIG=f;btn.textContent='📄 PDF fertig – antippen';try{if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:f.name}).then(function(){KFERTIG=null;btn.textContent=alt}).catch(function(){})}catch(e){}}).catch(function(e){btn.disabled=false;btn.textContent=alt;alert('PDF ging nicht: '+(e&&e.message||e))})};
+var VERST=[];try{VERST=(localStorage.getItem('druckVerst')||'').split(',').filter(Boolean)}catch(e){}
+function spSetzen(){['km','an','st','we','info'].forEach(function(k){document.body.classList.toggle('h-'+k,VERST.indexOf(k)>=0)});[].slice.call(document.querySelectorAll('#dSpP input')).forEach(function(i){i.checked=VERST.indexOf(i.value)<0});var b=document.getElementById('dSp');if(b)b.textContent=VERST.length?'▦ Spalten ('+VERST.length+' aus)':'▦ Spalten'}
+spSetzen();
+document.getElementById('dSp').onclick=function(){var p=document.getElementById('dSpP');p.hidden=!p.hidden};
+[].slice.call(document.querySelectorAll('#dSpP input')).forEach(function(i){i.onchange=function(){VERST=[].slice.call(document.querySelectorAll('#dSpP input')).filter(function(x){return !x.checked}).map(function(x){return x.value});try{localStorage.setItem('druckVerst',VERST.join(','))}catch(e){}spSetzen();druckSetzen()}});
 var FERTIG=null,SHALT='📄 Als PDF teilen';
 document.getElementById('dShare').onclick=function(){var btn=this;if(FERTIG){var f0=FERTIG;FERTIG=null;btn.textContent=SHALT;teile(f0);return}
-  if(MITK&&TMAPS.length){if(btn.disabled)return;btn.disabled=true;var alt=SHALT;btn.textContent='⏳ PDF wird erstellt …';
+  if((MITK&&TMAPS.length)||VERST.length){if(btn.disabled)return;btn.disabled=true;var alt=SHALT;btn.textContent='⏳ PDF wird erstellt …';
     farbPDF().then(function(f){btn.disabled=false;FERTIG=f;btn.textContent='📄 PDF fertig – antippen zum Teilen';try{if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:PDFNAME}).then(function(){FERTIG=null;btn.textContent=alt}).catch(function(){})}catch(e){}}).catch(function(e){btn.textContent=alt;btn.disabled=false;alert('PDF mit Karte ging nicht: '+(e&&e.message||e))});return}
   var P=QUER&&PDFQ?PDFQ:PDF;if(!P)return;var bin=atob(P),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   teile(new File([u],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'}));
