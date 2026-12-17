@@ -133,7 +133,7 @@ function zeigeKarte(d){
     pts.forEach(function(q,j){var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'')+(t.punkte[j]&&t.punkte[j].ort?' ('+t.punkte[j].ort+')':'');
       L.marker(q,{zIndexOffset:1000-j,icon:L.divIcon({className:'',html:'<div class="knr" style="background:'+col+'">'+(j+1)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(KM).bindTooltip(nm,{permanent:KNAM,direction:j%2?'left':'right',offset:[j%2?-16:16,0],className:'kn2'});tp.push(q)})});
   if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(KM);if(!tp.length)b.push([+d.depot.lat,+d.depot.lng])}
-  if(b.length>1)KM.fitBounds(b.concat(tp),{padding:[25,25]});else if(tp.length>1)KM.fitBounds(tp,{padding:[40,150]});
+  if(b.length>1)KM.fitBounds(b.concat(tp),{padding:KNAM?[40,170]:[25,25]});else if(tp.length>1)KM.fitBounds(tp,{padding:[40,150]});
   var lg=document.getElementById('kLeg');lg.innerHTML='';
   (Array.isArray(d.legende)?d.legende:[]).forEach(function(x){var e=document.createElement('span'),i=document.createElement('i');i.style.background=/^#[0-9a-f]{6}$/i.test(x.col)?x.col:'#888';e.appendChild(i);e.appendChild(document.createTextNode(String(x.name||'')));lg.appendChild(e)});
 }
