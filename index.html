@@ -147,23 +147,28 @@ function zeigeKarte(d){
 }
 function steckKarte(d){var P=(Array.isArray(d.punkte)?d.punkte:[]).filter(function(p){return isFinite(+p.lat)&&isFinite(+p.lng)}).map(function(p){return{ll:[+p.lat,+p.lng],col:/^#[0-9a-f]{6}$/i.test(p.col)?p.col:'#888888',name:String(p.name||''),ort:String(p.ort||'').trim()}});
   KM._steck=P;KM._lab=L.layerGroup().addTo(KM);var b=[];
-  P.forEach(function(p){var m=L.marker(p.ll,{zIndexOffset:100,icon:L.divIcon({className:'',html:'<div class="pin" style="background-color:'+p.col+'"></div>',iconSize:[16,16],iconAnchor:[8,8]}),_pin:p.col}).addTo(KM);var t=document.createElement('span');t.textContent=p.name+(p.ort?' · '+p.ort:'');m.bindTooltip(t,{direction:'top',offset:[0,-8]});b.push(p.ll)});
+  P.forEach(function(p){var m=p.m=L.marker(p.ll,{zIndexOffset:100,icon:L.divIcon({className:'',html:'<div class="pin" style="background-color:'+p.col+'"></div>',iconSize:[16,16],iconAnchor:[8,8]}),_pin:p.col}).addTo(KM);var t=document.createElement('span');t.textContent=p.name+(p.ort?' · '+p.ort:'');m.bindTooltip(t,{direction:'top',offset:[0,-8]});b.push(p.ll)});
   if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{zIndexOffset:200,icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18],iconAnchor:[23,9]})}).addTo(KM);b.push([+d.depot.lat,+d.depot.lng])}
   var lc=L.control({position:'topright'});lc.onAdd=function(){var x=L.DomUtil.create('div','kLegBox');var h=document.createElement('div');h.textContent='Fahrer';h.style.cssText='font-size:15px;border-bottom:1px solid #000;margin-bottom:4px';x.appendChild(h);(Array.isArray(d.legende)?d.legende:[]).forEach(function(l){var r=document.createElement('div'),i=document.createElement('i');i.style.background=/^#[0-9a-f]{6}$/i.test(l.col)?l.col:'#888';r.appendChild(i);r.appendChild(document.createTextNode(String(l.name||'')));x.appendChild(r)});L.DomEvent.disableClickPropagation(x);KM._legEl=x;return x};lc.addTo(KM);
   document.getElementById('kLeg').innerHTML='';
-  if(b.length>1)KM.fitBounds(b,{padding:[30,30]});else if(b.length)KM.setView(b[0],11);
+  if(b.length>1)KM.fitBounds(b,{padding:[70,70]});else if(b.length)KM.setView(b[0],11);
   KM.on('zoomend moveend resize',function(){clearTimeout(KM._bt);KM._bt=setTimeout(beschriften,60)});beschriften()}
 function beschriften(){var m=KM;if(!m||!m._steck)return;m._lab.clearLayers();var P=m._steck,W=m.getSize(),cx=document.createElement('canvas').getContext('2d'),occ=[];
   var hit=function(r){if(r[0]<3||r[1]<3||r[2]>W.x-3||r[3]>W.y-3)return true;for(var i=0;i<occ.length;i++){var o=occ[i];if(r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1])return true}return false};
   var mr=m.getContainer().getBoundingClientRect();[m._legEl,m.getContainer().querySelector('.leaflet-control-zoom'),m.getContainer().querySelector('.leaflet-control-attribution')].forEach(function(el){if(!el)return;var r=el.getBoundingClientRect();if(r.width)occ.push([r.left-mr.left-4,r.top-mr.top-4,r.right-mr.left+4,r.bottom-mr.top+4])});
-  P.forEach(function(p){var q=m.latLngToContainerPoint(p.ll);p.x=q.x;p.y=q.y;occ.push([q.x-9,q.y-9,q.x+9,q.y+9])});
+  P.forEach(function(p){var q=m.latLngToContainerPoint(p.ll);p.ox=q.x;p.oy=q.y;p.x=q.x;p.y=q.y});
+  var used=[];for(var i=0;i<P.length;i++){if(used[i])continue;var g=[i];used[i]=1;for(var j=i+1;j<P.length;j++){if(!used[j]&&Math.abs(P[j].ox-P[i].ox)<14&&Math.abs(P[j].oy-P[i].oy)<14){g.push(j);used[j]=1}}
+   if(g.length>1){var cx0=0,cy0=0;g.forEach(function(k){cx0+=P[k].ox;cy0+=P[k].oy});cx0/=g.length;cy0/=g.length;var R=Math.max(15,g.length*19/(2*Math.PI)),cll=m.containerPointToLatLng([cx0,cy0]);
+    g.forEach(function(k,n){var a=-Math.PI/2+2*Math.PI*n/g.length,p=P[k];p.x=cx0+R*Math.cos(a);p.y=cy0+R*Math.sin(a);L.polyline([cll,m.containerPointToLatLng([p.x,p.y])],{color:'#222',weight:1.2,opacity:.85,interactive:false}).addTo(m._lab)});
+    L.circleMarker(cll,{radius:3,color:'#000',weight:1,fillColor:'#000',fillOpacity:1,interactive:false}).addTo(m._lab);occ.push([cx0-R-10,cy0-R-10,cx0+R+10,cy0+R+10])}
+   g.forEach(function(k){var p=P[k];if(p.m)p.m.setLatLng(m.containerPointToLatLng([p.x,p.y]));occ.push([p.x-9,p.y-9,p.x+9,p.y+9])})}
   var platz=function(text,font,ax,ay,rad,h,pad){cx.font=font;var w=Math.ceil(cx.measureText(text).width)+2*pad,dirs=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]],rs=[rad,rad+16,rad+34,rad+56];
     for(var a=0;a<rs.length;a++)for(var k=0;k<dirs.length;k++){var dv=dirs[k],px=ax+dv[0]*rs[a],py=ay+dv[1]*rs[a];var x1=dv[0]>0?px:dv[0]<0?px-w:px-w/2,y1=dv[1]>0?py:dv[1]<0?py-h:py-h/2;var r=[x1,y1,x1+w,y1+h];if(!hit(r)){occ.push(r);return{r:r,w:w,h:h,lead:a>0}}}return null};
   var add=function(res,text,cls,ax,ay){if(res.lead){var nx=Math.max(res.r[0],Math.min(ax,res.r[2])),ny=Math.max(res.r[1],Math.min(ay,res.r[3]));L.polyline([m.containerPointToLatLng([ax,ay]),m.containerPointToLatLng([nx,ny])],{color:'#222',weight:1,opacity:.8,interactive:false}).addTo(m._lab)}
     var d=document.createElement('div');d.className=cls;d.style.width=res.w+'px';d.style.height=res.h+'px';d.textContent=text;
     L.marker(m.containerPointToLatLng([res.r[0],res.r[1]]),{interactive:false,keyboard:false,zIndexOffset:5000,icon:L.divIcon({className:'',html:d.outerHTML,iconSize:[res.w,res.h],iconAnchor:[0,0]}),_lbl:{t:text,c:cls,w:res.w,h:res.h}}).addTo(m._lab)};
   var G={};P.forEach(function(p){if(!p.ort)return;var k=p.ort.toLowerCase();(G[k]=G[k]||{t:p.ort,ps:[]}).ps.push(p)});
-  Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return b.ps.length-a.ps.length}).forEach(function(g){var ax=0,ay=0;g.ps.forEach(function(p){ax+=p.x;ay+=p.y});ax/=g.ps.length;ay/=g.ps.length;var res=platz(g.t,'bold 15px Arial',ax,ay,12,22,6);if(res)add(res,g.t,'lbO',ax,ay)});
+  Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return b.ps.length-a.ps.length}).forEach(function(g){var ax=0,ay=0;g.ps.forEach(function(p){ax+=p.ox;ay+=p.oy});ax/=g.ps.length;ay/=g.ps.length;var tx=g.t+(g.ps.length>1?' ('+g.ps.length+')':'');var res=platz(tx,'bold 15px Arial',ax,ay,12,22,6);if(res)add(res,tx,'lbO',ax,ay)});
   if(KNAM)P.forEach(function(p){if(!p.name)return;var res=platz(p.name,'11px Arial',p.x,p.y,11,15,3);if(res)add(res,p.name,'lbN',p.x,p.y)})}
 function zu(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[];document.getElementById('druck').style.display='none';document.body.classList.remove('dr');setPage(false)}
 document.getElementById('dZu').onclick=zu;
