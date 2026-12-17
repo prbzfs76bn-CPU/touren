@@ -62,7 +62,7 @@
     #dInhalt .pt{page-break-after:always;margin:0}
     #dInhalt .ptk{page-break-after:always;margin:0}
     #dInhalt .ptk,#dInhalt .tmap,#kInhalt,#kmap{break-inside:avoid;page-break-inside:avoid}
-    #kInhalt{max-height:190mm;overflow:hidden}
+    #kInhalt{overflow:hidden}
     #dInhalt>*:last-child{page-break-after:auto!important}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
@@ -71,7 +71,7 @@
 </head>
 <body>
 <iframe src="https://script.google.com/macros/s/AKfycbw5zRhMXTfx977hpE5HkeROawdFEmR06gjenypVTc5K_DXWnMqaWFdlj3zxbq-g1_uF/exec" title="Tourenplaner" allow="clipboard-write; geolocation"></iframe>
-<div id="karte"><div id="kBar" style="position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a;z-index:1000"><button id="kPrint" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#e4572e;color:#fff">🖨 Karte drucken</button><button id="kZu" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">✕ Schließen</button></div><div id="kInhalt"><div id="kTitel"></div><div id="kmap"></div><div id="kLeg"></div></div></div>
+<div id="karte"><div id="kBar" style="position:sticky;top:0;display:flex;gap:8px;padding:10px;background:#1f6b3a;z-index:1000"><button id="kPrint" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#e4572e;color:#fff">🖨 Karte drucken</button><button id="kNam" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">Aa Namen: an</button><button id="kFmt" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">Blatt: A4</button><button id="kZu" style="flex:1;min-height:54px;font:bold 18px Arial;border:0;border-radius:10px;background:#fff;color:#1f6b3a">✕ Schließen</button></div><div id="kInhalt"><div id="kTitel"></div><div id="kmap"></div><div id="kLeg"></div></div></div>
 <div id="druck"><div id="dBar"><button id="dPrint">🖨 Drucken</button><button id="dQuer">↻ Hochformat</button><button id="dKarte">🗺 Karte: aus</button><button id="dNamen">Aa Namen: an</button><button id="dShare" hidden>📄 Als PDF teilen</button><button id="dZu">✕ Schließen</button></div><div id="dInhalt"></div></div>
 <script>
 var PDF=null,PDFNAME='Tour',KM=null;
@@ -107,25 +107,31 @@ function kachelnFertig(cb){if(!TMAPS.length)return cb();var n=TMAPS.length,done=
   TMAPS.forEach(function(m){if(m._tl&&m._tl.isLoading&&m._tl.isLoading())m._tl.once('load',function(){if(--n<=0)fertig()});else if(--n<=0)fertig()});setTimeout(fertig,4000)}
 function druckSetzen(){document.getElementById('pg').textContent='@page{size:A4 '+(QUER?'landscape':'portrait')+';margin:10mm 15mm}';passe();karten()}
 setPage(false);
-document.getElementById('kZu').onclick=function(){document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false)};
-document.getElementById('kPrint').onclick=function(){try{window.print()}catch(e){}};
+document.getElementById('kZu').onclick=function(){document.getElementById('karte').style.display='none';document.body.classList.remove('km');setPage(false);KD=null};
+var KD=null,KNAM=true,KA3=false;try{KNAM=localStorage.getItem('karteNamen')!=='0';KA3=localStorage.getItem('karteA3')==='1'}catch(e){}
+function kFormat(){var mm=3.7795,w=(KA3?420:297)-16,h=(KA3?297:210)-16;document.getElementById('pg').textContent='@page{size:'+(KA3?'A3':'A4')+' landscape;margin:8mm}';
+  var km=document.getElementById('kmap');km.style.width=Math.floor(w*mm)+'px';km.style.height=Math.floor((h-22)*mm)+'px';document.getElementById('kInhalt').style.maxHeight=h+'mm';
+  document.getElementById('kNam').textContent=KNAM?'Aa Namen: an':'Aa Namen: aus';document.getElementById('kFmt').textContent='Blatt: '+(KA3?'A3':'A4')}
+document.getElementById('kNam').onclick=function(){KNAM=!KNAM;try{localStorage.setItem('karteNamen',KNAM?'1':'0')}catch(e){}if(KD)zeigeKarte(KD)};
+document.getElementById('kFmt').onclick=function(){KA3=!KA3;try{localStorage.setItem('karteA3',KA3?'1':'0')}catch(e){}if(KD)zeigeKarte(KD)};
+document.getElementById('kPrint').onclick=function(){kFormat();var go=function(){try{window.print()}catch(e){}};if(KM&&KM._tl&&KM._tl.isLoading&&KM._tl.isLoading()){var done=false;KM._tl.once('load',function(){if(!done){done=true;go()}});setTimeout(function(){if(!done){done=true;go()}},4000)}else go()};
 function zeigeKarte(d){
-  zu();setPage(true);document.getElementById('karte').style.display='block';document.body.classList.add('km');
+  KD=d;zu();document.getElementById('karte').style.display='block';document.body.classList.add('km');kFormat();
   document.getElementById('kTitel').textContent=String(d.titel||'Kundenkarte');
   if(KM){KM.remove();KM=null}
   KM=L.map('kmap',{zoomControl:true,zoomSnap:0.25});
-  L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(KM);
+  KM._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(KM);
   var b=[];
   (Array.isArray(d.punkte)?d.punkte:[]).forEach(function(p){var la=+p.lat,ln=+p.lng;if(!isFinite(la)||!isFinite(ln))return;
     var c=/^#[0-9a-f]{6}$/i.test(p.col)?p.col:'#e4572e';var t=document.createElement('span');t.textContent=String(p.name||'');
-    L.circleMarker([la,ln],{radius:7,color:'#000',weight:1.5,fillColor:c,fillOpacity:1}).addTo(KM).bindTooltip(t,{permanent:true,direction:'right',offset:[6,0],className:'kl'});b.push([la,ln])});
+    var cm=L.circleMarker([la,ln],{radius:7,color:'#000',weight:1.5,fillColor:c,fillOpacity:1}).addTo(KM);if(KNAM)cm.bindTooltip(t,{permanent:true,direction:'right',offset:[6,0],className:'kl'});else cm.bindTooltip(t,{direction:'top',className:'kl'});b.push([la,ln])});
   var tp=[];(Array.isArray(d.touren)?d.touren:[]).forEach(function(t){if(!Array.isArray(t.punkte))return;var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
     var pts=t.punkte.filter(function(q){return isFinite(+q.lat)&&isFinite(+q.lng)}).map(function(q){return[+q.lat,+q.lng]});
     var dep=d.depot&&isFinite(+d.depot.lat)?[+d.depot.lat,+d.depot.lng]:null;
     var linie=typeof t.linie==='string'&&t.linie?dekod(t.linie):(dep?[dep].concat(pts,[dep]):pts);
     L.polyline(linie,{color:'#000',weight:8,opacity:.45}).addTo(KM);L.polyline(linie,{color:col,weight:5,opacity:1}).addTo(KM);
     pts.forEach(function(q,j){var nm=document.createElement('span');nm.textContent=(j+1)+'. '+String((t.punkte[j]&&t.punkte[j].name)||'')+(t.punkte[j]&&t.punkte[j].ort?' ('+t.punkte[j].ort+')':'');
-      L.marker(q,{zIndexOffset:1000-j,icon:L.divIcon({className:'',html:'<div class="knr" style="background:'+col+'">'+(j+1)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(KM).bindTooltip(nm,{permanent:true,direction:j%2?'left':'right',offset:[j%2?-16:16,0],className:'kn2'});tp.push(q)})});
+      L.marker(q,{zIndexOffset:1000-j,icon:L.divIcon({className:'',html:'<div class="knr" style="background:'+col+'">'+(j+1)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(KM).bindTooltip(nm,{permanent:KNAM,direction:j%2?'left':'right',offset:[j%2?-16:16,0],className:'kn2'});tp.push(q)})});
   if(d.depot&&isFinite(+d.depot.lat)){L.marker([+d.depot.lat,+d.depot.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(KM);if(!tp.length)b.push([+d.depot.lat,+d.depot.lng])}
   if(tp.length>1)KM.fitBounds(tp,{padding:[40,150]});else if(b.length>1)KM.fitBounds(b,{padding:[25,25]});
   var lg=document.getElementById('kLeg');lg.innerHTML='';
