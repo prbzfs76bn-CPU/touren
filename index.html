@@ -209,7 +209,7 @@ document.getElementById('dShare').onclick=function(){var btn=this;if(FERTIG){var
 };
 window.addEventListener('message',function(e){
   if(!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin))return;
-  var d=e.data;if(d&&d.tp==='name?'){try{var nm='';try{nm=localStorage.getItem('tp_name')||''}catch(x){}e.source.postMessage({tp:'name',name:nm},e.origin)}catch(x){}return}if(d&&d.tp==='name-merken'){try{if(d.name)localStorage.setItem('tp_name',String(d.name).slice(0,60));else localStorage.removeItem('tp_name')}catch(x){}return}if(d&&d.tp==='karte'){try{e.source.postMessage({tp:'karte-ok'},e.origin)}catch(x){}
+  var d=e.data;if(d&&d.tp==='name?'){try{var nm='';try{nm=localStorage.getItem('tp_name')||''}catch(x){}e.source.postMessage({tp:'name',name:nm},e.origin)}catch(x){}return}if(d&&d.tp==='name-merken'){try{if(d.name)localStorage.setItem('tp_name',String(d.name).slice(0,60));else localStorage.removeItem('tp_name')}catch(x){}return}if(d&&d.tp==='tok?'){try{var tk='';try{tk=localStorage.getItem('tp_tok')||''}catch(x){}e.source.postMessage({tp:'tok',tok:tk},e.origin)}catch(x){}return}if(d&&d.tp==='tok-merken'){try{if(d.tok)localStorage.setItem('tp_tok',String(d.tok).slice(0,100));else localStorage.removeItem('tp_tok')}catch(x){}return}if(d&&d.tp==='karte'){try{e.source.postMessage({tp:'karte-ok'},e.origin)}catch(x){}
     if(typeof L==='undefined'){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';sc.onload=function(){zeigeKarte(d)};document.head.appendChild(sc);return}
     try{zeigeKarte(d)}catch(x){alert('Karte konnte nicht geladen werden.')}return}
   if(!d||d.tp!=='druck'||typeof d.html!=='string')return;
