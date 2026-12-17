@@ -30,7 +30,7 @@
   @media screen{#dInhalt .pt,#dInhalt .ptk{outline:1px dashed #999;outline-offset:8px}}
   #dInhalt .ptk{margin:0 auto 30px;box-sizing:border-box}
   #dInhalt .ptk h1{font-size:22px;margin:0 0 6px}
-  #dInhalt .tmap{border:2px solid #000;box-sizing:border-box}
+  #dInhalt .tmap{border:2px solid #000;box-sizing:border-box;pointer-events:none}
   #dInhalt .pt,#dInhalt .ptk{break-inside:avoid;page-break-inside:avoid}
   .knr{width:30px;height:30px;border-radius:50%;border:3px solid #fff;color:#fff;font:bold 16px/24px Arial;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #000}
   .tmap .leaflet-tile-pane{filter:saturate(.6);opacity:.9}
@@ -94,7 +94,7 @@ function karten(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[]
     if(gleich){p.style.pageBreakAfter='avoid';box.style.marginTop='8px'}else{box.style.breakBefore='page';box.style.pageBreakBefore='always';var h=document.createElement('h1');h.textContent='Karte: '+String(t.name||'');box.appendChild(h)}
     var md=document.createElement('div');md.className='tmap';md.style.width=pw+'px';md.style.height=Math.floor(gleich?rest-20:ph-100)+'px';box.appendChild(md);p.parentNode.insertBefore(box,p.nextSibling);
     var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
-    var m=L.map(md,{zoomControl:false,attributionControl:false,zoomSnap:0.25});TMAPS.push(m);
+    var m=L.map(md,{zoomControl:false,attributionControl:false,zoomSnap:0.25,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false,tap:false});TMAPS.push(m);
     m._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,crossOrigin:'anonymous'}).addTo(m);var b=[];m._dep=null;m._mk=[];m._col=col;
     if(DEPOT&&isFinite(+DEPOT.lat)){L.marker([+DEPOT.lat,+DEPOT.lng],{icon:L.divIcon({className:'',html:'<div class="kdep">DEPOT</div>',iconSize:[46,18]})}).addTo(m);b.push([+DEPOT.lat,+DEPOT.lng]);m._dep=[+DEPOT.lat,+DEPOT.lng]}
     var pts=t.punkte.filter(function(q){return isFinite(+q.lat)&&isFinite(+q.lng)}).map(function(q){return[+q.lat,+q.lng]});
@@ -160,7 +160,7 @@ async function farbPDF(){if(!window.html2canvas)await lade('https://cdnjs.cloudf
   var neu=function(){if(!erste)pdf.addPage();erste=false;y=MY};
   var els=[].slice.call(document.querySelectorAll('#dInhalt .pt,#dInhalt .ptk')),mi=0;
   for(var i=0;i<els.length;i++){var el=els[i];
-    if(el.classList.contains('pt')){neu();var z=el.style.zoom;el.style.zoom=1;var c=await html2canvas(el,{scale:2,backgroundColor:'#fff',logging:false});el.style.zoom=z;var w=AW,h=AW*c.height/c.width;if(h>AH){h=AH;w=AH*c.width/c.height}pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',MX+(AW-w)/2,y,w,h);y+=h+4}
+    if(el.classList.contains('pt')){neu();var z=el.style.zoom;el.style.zoom=1;var c=await html2canvas(el,{scale:2,backgroundColor:'#fff',logging:false,scrollX:0,scrollY:0,windowWidth:Math.max(document.documentElement.clientWidth,el.scrollWidth+60),onclone:function(d){var x=d.getElementById('druck');if(x){x.style.position='absolute';x.style.overflow='visible';x.style.height='auto';x.style.bottom='auto';x.style.right='auto';x.style.top='0';x.style.left='0';x.style.paddingTop='0'}var b=d.getElementById('dBar');if(b)b.style.display='none';var f=d.querySelector('iframe');if(f)f.style.display='none';var di=d.getElementById('dInhalt');if(di)di.style.overflow='visible'}});el.style.zoom=z;var w=AW,h=AW*c.height/c.width;if(h>AH){h=AH;w=AH*c.width/c.height}pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',MX+(AW-w)/2,y,w,h);y+=h+4}
     else{var m=TMAPS[mi++];if(!m)continue;var eig=el.style.pageBreakBefore==='always';var rest=PH-MY-y;if(eig||rest<50){neu();var h1=el.querySelector('h1');if(h1){pdf.setFont('helvetica','bold');pdf.setFontSize(16);pdf.text(h1.textContent,MX,y+6);y+=10}rest=PH-MY-y}
       var b=karteBild(m),w2=AW,h2=AW*b.h/b.w;if(h2>rest){h2=rest;w2=rest*b.w/b.h}var x=MX+(AW-w2)/2;pdf.addImage(b.url,'JPEG',x,y,w2,h2);pdf.setDrawColor(0);pdf.setLineWidth(0.5);pdf.rect(x,y,w2,h2);y+=h2+4}}
   return new File([pdf.output('blob')],PDFNAME.replace(/[^\w\- ]/g,'')+'.pdf',{type:'application/pdf'})}
