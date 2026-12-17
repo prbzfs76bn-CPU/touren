@@ -30,7 +30,8 @@
   @media screen{#dInhalt .pt,#dInhalt .ptk{outline:1px dashed #999;outline-offset:8px}}
   #dInhalt .ptk{margin:0 auto 30px;box-sizing:border-box}
   #dInhalt .ptk h1{font-size:22px;margin:0 0 6px}
-  #dInhalt .tmap{border:2px solid #000}
+  #dInhalt .tmap{border:2px solid #000;box-sizing:border-box}
+  #dInhalt .pt,#dInhalt .ptk{break-inside:avoid;page-break-inside:avoid}
   .knr{width:30px;height:30px;border-radius:50%;border:3px solid #fff;color:#fff;font:bold 16px/24px Arial;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #000}
   .tmap .leaflet-tile-pane{filter:saturate(.6);opacity:.9}
   .leaflet-tooltip.kn2{font:bold 13px Arial,Helvetica,sans-serif;padding:1px 5px;background:#fff;border:1.5px solid #000;border-radius:4px;box-shadow:none;color:#000}
@@ -44,7 +45,7 @@
   #karte{display:none;position:fixed;inset:0;z-index:11;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top)}
   #kInhalt{padding:10px;font-family:Arial,Helvetica,sans-serif}
   #kTitel{font:bold 20px Arial,Helvetica,sans-serif;margin:0 0 6px}
-  #kmap{width:1046px;height:660px;border:2px solid #000}
+  #kmap{width:1046px;height:590px;border:2px solid #000}
   #kLeg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font:bold 14px Arial,Helvetica,sans-serif}
   #kLeg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;border:1px solid #000;vertical-align:-1px}
   .leaflet-tooltip.kl{font:bold 10px Arial,Helvetica,sans-serif;padding:0 3px;background:rgba(255,255,255,.9);border:0;box-shadow:none;color:#000}
@@ -60,6 +61,8 @@
     #dInhalt{padding:0}
     #dInhalt .pt{page-break-after:always;margin:0}
     #dInhalt .ptk{page-break-after:always;margin:0}
+    #dInhalt .ptk,#dInhalt .tmap,#kInhalt,#kmap{break-inside:avoid;page-break-inside:avoid}
+    #kInhalt{max-height:190mm;overflow:hidden}
     #dInhalt>*:last-child{page-break-after:auto!important}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
@@ -86,10 +89,10 @@ function karten(){TMAPS.forEach(function(m){try{m.remove()}catch(e){}});TMAPS=[]
   if(!MITK||typeof L==='undefined')return;
   var mm=3.7795,pw=((QUER?297:210)-30)*mm,ph=((QUER?210:297)-24)*mm;
   [].slice.call(document.querySelectorAll('#dInhalt .pt')).forEach(function(p,i){var t=TOUREN[i];if(!t||!Array.isArray(t.punkte))return;
-    var rest=ph-p.offsetHeight*(+p.style.zoom||1)-12,gleich=rest>ph*0.42;
+    var hp=p.getBoundingClientRect().height,rest=ph-hp-40,gleich=rest>ph*0.42;
     var box=document.createElement('div');box.className='ptk';box.style.width=pw+'px';
-    if(gleich){p.style.pageBreakAfter='avoid';box.style.marginTop='8px'}else{var h=document.createElement('h1');h.textContent='Karte: '+String(t.name||'');box.appendChild(h)}
-    var md=document.createElement('div');md.className='tmap';md.style.width=pw+'px';md.style.height=Math.floor(gleich?rest-8:ph-40)+'px';box.appendChild(md);p.parentNode.insertBefore(box,p.nextSibling);
+    if(gleich){p.style.pageBreakAfter='avoid';box.style.marginTop='8px'}else{box.style.breakBefore='page';box.style.pageBreakBefore='always';var h=document.createElement('h1');h.textContent='Karte: '+String(t.name||'');box.appendChild(h)}
+    var md=document.createElement('div');md.className='tmap';md.style.width=pw+'px';md.style.height=Math.floor(gleich?rest-20:ph-100)+'px';box.appendChild(md);p.parentNode.insertBefore(box,p.nextSibling);
     var col=/^#[0-9a-f]{6}$/i.test(t.col)?t.col:'#e4572e';
     var m=L.map(md,{zoomControl:false,attributionControl:false,zoomSnap:0.25});TMAPS.push(m);
     m._tl=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18}).addTo(m);var b=[];
